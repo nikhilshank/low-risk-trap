@@ -62,7 +62,7 @@ python scripts/make_figures.py
 - **Few independent observations.** 18 years contains one 2008. The effect is largest right after that crash.
 - **Costs are simple.** Results are before costs. At 10 basis points per dollar traded, final value drops 2 to 3% for the optimized portfolios.
 - **Prices.** The committed results use Yahoo Finance adjusted closes, built by `scripts/download_prices.py` in December 2026. Yahoo revises adjusted prices, so a later download may move the numbers slightly.
-- **Two stocks are dropped.** JCI (Tyco's 2007 spin-offs) and EXPE (the 2011 TripAdvisor spin-off) show a one-day price collapse that shareholders never suffered, because the adjustment missed the spin-off. In a study of crashed stocks that is a fake crash. The course's original price file had the same JCI error: its 2008 volatility for JCI matches the unadjusted series. I could not check its EXPE prices. `check_prices` flags one-day falls over 50% for review; the ones left are real events, such as AIG in September 2008. Smaller spin-offs can still slip under that threshold.
+- **Two stocks are dropped.** JCI (Tyco's 2007 spin-offs) and EXPE (the 2011 TripAdvisor spin-off) show a one-day price collapse that shareholders never suffered, because the adjustment missed the spin-off. In a study of crashed stocks that is a fake crash. The course's original price file has both errors: the same one-day falls on the same dates. `check_prices` flags one-day falls over 50% for review; the ones left are real events, such as AIG in September 2008. Smaller spin-offs can still slip under that threshold.
 
 ## Background
 
