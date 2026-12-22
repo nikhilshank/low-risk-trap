@@ -1,0 +1,22 @@
+# Working on this repo
+
+Research question: why do minimum-risk portfolios buy crashed stocks, and what does fixing it do?
+Read README.md first, then ROADMAP.md for what to build next.
+
+## Commands
+- `pip install -e ".[data,test]"`, then `pytest`. Run tests before every commit.
+- `python scripts/run_experiments.py --prices data/prices.csv` takes roughly 10 minutes on 2 cores. Run it in the background.
+- `python scripts/make_figures.py` redraws figures from results/.
+
+## Layout
+- `src/lowrisk/risk.py` estimates inputs. `risk="net"` is the trap, `risk="log"` is the fix.
+- `optimize.py` has the solvers, `strategies.py` maps inputs to weights, `backtest.py` runs the loop, `metrics.py` scores it.
+- A strategy is any function `Inputs -> weights`. Add new ones in `strategies.py`; nothing else changes.
+
+## Rules
+- No lookahead. The estimator only receives prices up to the decision date. Add a test for any new data source.
+- Never commit price data, course handouts, or code from the course's scenario package.
+- Every number in README.md must come from a file in results/ (the 31-instance Gurobi comparison is the one exception). If results change, update the README.
+- Report what does not work too. Do not claim the strategy beats equal weight; the intervals say it cannot be shown.
+- Explain each change in plain language before moving on. The owner needs to defend every line in interviews.
+- Small, clear functions. No new dependencies without a reason.

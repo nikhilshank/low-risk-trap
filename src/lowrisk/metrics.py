@@ -1,0 +1,38 @@
+"""Performance statistics. Sharpe ratios use a zero risk-free rate."""
+import numpy as np
+import pandas as pd
+
+
+def sharpe(r):
+    return r.mean() / r.std(ddof=1)
+
+
+def max_drawdown(value):
+    return (value / value.cummax() - 1).min()
+
+
+def summary(result, cost_bps=0):
+    r = result.net_periods(cost_bps)
+    return {"mean": r.mean(), "sd": r.std(ddof=1), "sharpe": sharpe(r), "worst_year": r.min(),
+            "wealth": (1 + r).prod(), "max_drawdown": max_drawdown(result.daily),
+            "turnover": result.turnover.iloc[1:].mean()}
+
+
+def monthly_returns(result):
+    return result.daily.resample("ME").last().pct_change().dropna()
+
+
+def sharpe_difference(a, b, block=12, draws=5000, seed=0):
+    """Annualized Sharpe(a) - Sharpe(b) from monthly returns, with a 95% interval from a
+    paired circular block bootstrap (whole blocks of months, same months for both)."""
+    x = pd.concat([a, b], axis=1).dropna().to_numpy()
+    n = len(x)
+    rng = np.random.default_rng(seed)
+    starts = rng.integers(0, n, (draws, int(np.ceil(n / block))))
+    idx = ((starts[:, :, None] + np.arange(block)) % n).reshape(draws, -1)[:, :n]
+    s = x[idx]
+    sr = s.mean(1) / s.std(1, ddof=1) * np.sqrt(12)
+    d = sr[:, 0] - sr[:, 1]
+    point = x.mean(0) / x.std(0, ddof=1) * np.sqrt(12)
+    return {"difference": point[0] - point[1], "low": np.quantile(d, .025),
+            "high": np.quantile(d, .975), "share_positive": (d > 0).mean()}
