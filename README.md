@@ -4,7 +4,7 @@
 
 ![Risk measures on Dec 31, 2008](results/trap.png)
 
-At the end of 2008, Seagate had just lost 82% of its value. A standard mean-variance optimizer, told only to minimize risk, put 15% of the portfolio in it.
+At the end of 2008, Seagate had just lost 82% of its value. A standard mean-variance optimizer, told only to minimize risk, put 14% of the portfolio in it.
 
 ## Why it happens
 
@@ -12,21 +12,21 @@ Mean-variance models often measure risk as the variance of annual net returns. I
 
 $$\mathrm{Var}(G_i) = \mathbb{E}[G_i]^2\,\left(e^{\sigma_i^2} - 1\right)$$
 
-The first term is the problem. After a crash, the estimated growth E[G] is tiny, so the variance is tiny too. Seagate's log-return volatility ranked 252nd of 393 stocks. By this measure it ranked 17th safest.
+The first term is the problem. After a crash, the estimated growth E[G] is tiny, so the variance is tiny too. Seagate's log-return volatility ranked 248th of 381 stocks. By this measure it ranked 15th safest.
 
 The fix is to minimize the covariance of log returns, which has no such term.
 
 ## What I found
 
-18 annual rebalances, 2008 to 2025, 393 US stocks, at most 20 held, no return target:
+18 annual rebalances, 2008 to 2025, 381 US stocks, at most 20 held, no return target:
 
-| | Net-return risk | Log-return risk (fix) | Equal weight, all 393 |
+| | Net-return risk | Log-return risk (fix) | Equal weight, all 381 |
 |---|---|---|---|
-| Realized volatility (monthly, annualized) | 13.9% | **12.0%** | 16.6% |
-| Most ever held in crashed stocks* | 23% | **0%** | 24% |
-| Worst year | -18.6% | -16.2% | -32.8% |
-| Sharpe ratio (annual returns, zero risk-free rate) | 0.64 | 0.93 | 0.87 |
-| Final value of $1 | $8.29 | $5.70 | **$10.75** |
+| Realized volatility (monthly, annualized) | 13.7% | **11.9%** | 16.5% |
+| Most ever held in crashed stocks* | 24% | **0%** | 23% |
+| Worst year | -20.3% | -18.7% | -32.4% |
+| Sharpe ratio (annual returns, zero risk-free rate) | 0.63 | 0.87 | 0.88 |
+| Final value of $1 | $7.89 | $5.53 | **$10.88** |
 
 *Stocks down more than 50% over the past 12 months, at a rebalance date.
 
@@ -34,7 +34,7 @@ The fix is to minimize the covariance of log returns, which has no such term.
 
 ![Realized volatility by rebalance month](results/start_months.png)
 
-**It lowers risk. It does not beat the market.** The trap made money in 2009, because crashed stocks rebounded: +90% against +18% for the fix. That was an accident, not low risk. Remove 2009 and the two versions have nearly the same annual volatility. I also tested 50 optimized settings against equal weight, and none had a Sharpe ratio I could distinguish from it (95% block-bootstrap intervals).
+**It lowers risk. It does not beat the market.** The trap made money in 2009, because crashed stocks rebounded: +87% against +14% for the fix. That was an accident, not low risk. Remove 2009 and the two versions have nearly the same annual volatility. I also tested 50 optimized settings against equal weight, and none had a Sharpe ratio I could distinguish from it (95% block-bootstrap intervals). The fix's own Sharpe ratio is now slightly below equal weight's; on the course's price file it had been slightly above. That flip is the kind of noise those intervals warn about, so neither result says anything.
 
 **A return target hides the problem.** Requiring a higher expected return already screens out crashed stocks, so the fix matters most for true minimum-risk portfolios.
 
@@ -61,7 +61,8 @@ python scripts/make_figures.py
 - **Survivorship bias.** The universe is stocks in the S&P 500 today. Companies that failed are missing, which flatters every strategy, and rebounds from crashes most of all.
 - **Few independent observations.** 18 years contains one 2008. The effect is largest right after that crash.
 - **Costs are simple.** Results are before costs. At 10 basis points per dollar traded, final value drops 2 to 3% for the optimized portfolios.
-- **Prices.** The committed results use a fixed file of daily adjusted closes. The download script rebuilds a similar universe from public data, so your numbers will differ slightly.
+- **Prices.** The committed results use Yahoo Finance adjusted closes, built by `scripts/download_prices.py` in December 2026. Yahoo revises adjusted prices, so a later download may move the numbers slightly.
+- **Two stocks are dropped.** JCI (Tyco's 2007 spin-offs) and EXPE (the 2011 TripAdvisor spin-off) show a one-day price collapse that shareholders never suffered, because the adjustment missed the spin-off. In a study of crashed stocks that is a fake crash. The course's original price file had the same JCI error: its 2008 volatility for JCI matches the unadjusted series. I could not check its EXPE prices. `check_prices` flags one-day falls over 50% for review; the ones left are real events, such as AIG in September 2008. Smaller spin-offs can still slip under that threshold.
 
 ## Background
 

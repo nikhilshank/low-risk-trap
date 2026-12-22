@@ -14,7 +14,17 @@ from pathlib import Path
 
 import pandas as pd
 
+from lowrisk.data import check_prices
+
 WIKI = "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies"
+
+# Spin-offs the adjusted prices do not account for. On the spin-off date the parent's price falls by
+# the value handed to shareholders as new shares, but the series is not adjusted, so it looks like a
+# crash that no shareholder suffered. This study is about crashed stocks, so these are dropped.
+SPINOFF_ERRORS = {
+    "JCI": "2007-07-02, -53%: Tyco (now JCI) spun off Covidien and TE Connectivity",
+    "EXPE": "2011-12-21, -34%: Expedia spun off TripAdvisor",
+}
 
 
 def main():
@@ -34,8 +44,13 @@ def main():
     # Listed by mid-2005 and never missing more than a handful of days since.
     since = prices.loc["2005-07-01":]
     keep = since.columns[(since.notna().mean() > 0.99) & prices.loc[:"2005-07-31"].notna().any()]
+    keep = keep.drop(list(SPINOFF_ERRORS), errors="ignore")
     prices = prices[keep].sort_index(axis=1)
     prices.loc["2005-07-01":] = prices.loc["2005-07-01":].ffill(limit=5)
+
+    problems = check_prices(prices.loc["2005-07-01":])
+    print(f"{len(problems)} price problems to review by hand:")
+    print(problems.to_string(index=False))
 
     out = Path(args.out); out.mkdir(exist_ok=True)
     prices.to_csv(out / "prices.csv", index_label="date")
