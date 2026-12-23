@@ -7,7 +7,7 @@ import pytest
 
 from lowrisk import metrics, strategies
 from lowrisk.backtest import run
-from lowrisk.data import rebalance_dates
+from lowrisk.data import check_prices, rebalance_dates
 from lowrisk.optimize import cardinality, equal_selection, min_variance
 from lowrisk.risk import estimate
 
@@ -26,6 +26,24 @@ def random_problem(seed, n=10):
     rng = np.random.default_rng(seed)
     A = rng.normal(size=(n, 2 * n)) * rng.uniform(.5, 2, (n, 1))
     return A @ A.T / (2 * n) + .3, rng.normal(.1, .1, n)
+
+
+def test_check_prices_finds_planted_problems(prices):
+    """Clean prices raise nothing; each planted fault is found once, on the right day."""
+    assert check_prices(prices).empty
+    bad = prices.copy()
+    d = bad.index
+    bad.loc[d[:50], "S0"] = np.nan                 # late listing: not a problem
+    bad.loc[d[100], "S0"] = np.nan                 # gap
+    bad.loc[d[200], "S1"] = 0.0                    # nonpositive
+    bad.loc[d[300]:, "S2"] *= 0.4                  # one-day 60% fall, like a spin-off
+    bad.loc[d[400]:d[420], "S3"] = bad.loc[d[400], "S3"]   # 20 days unchanged
+    bad["S4"] = np.nan                             # no prices
+    found = check_prices(bad)
+    expected = {("S0", d[100], "gap"), ("S1", d[200], "nonpositive"), ("S1", d[200], "drop"),  # 0 is a -100% day
+                ("S2", d[300], "drop"),
+                ("S3", d[420], "flat"), ("S4", pd.NaT, "empty")}
+    assert set(zip(found.ticker, found.date, found.problem)) == expected
 
 
 def test_no_lookahead(prices):
