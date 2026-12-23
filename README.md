@@ -40,10 +40,26 @@ The fix is to minimize the covariance of log returns, which has no such term.
 
 ![Growth of $1](results/wealth.png)
 
+## Is it more than known styles?
+
+Mostly no. I regressed monthly returns above the Treasury bill rate on the five Fama-French factors plus momentum, 216 months, 2008 to 2025. Alpha is the yearly return those styles do not explain. Standard errors are Newey-West.
+
+| | Alpha per year (std. error) | 95% interval | Market beta | Profitability beta | Momentum beta |
+|---|---|---|---|---|---|
+| Net-return risk (trap) | 3.7% (2.2%) | -0.6% to 8.0% | 0.62 | 0.27 | -0.11 |
+| Log-return risk (fix) | 1.4% (1.9%) | -2.3% to 5.2% | 0.61 | 0.32 | 0.08 |
+| Equal weight, all 381 (control) | 3.0% (0.8%) | 1.4% to 4.6% | 0.95 | 0.11 | -0.02 |
+| Trap minus fix | 2.2% (1.7%) | -1.0% to 5.5% | 0.01 | -0.05 | **-0.19** |
+| Fix minus equal weight | -1.6% (1.8%) | -5.2% to 2.0% | -0.34 | 0.21 | 0.10 |
+
+- **The fix has no alpha I can detect.** It behaves like a portfolio with about 0.6 of the market's exposure, tilted toward profitable companies. The interval is wide, so a modest alpha in either direction is still possible.
+- **The control has alpha, and that is a warning.** Equal weight involves no stock picking, yet shows 3.0% a year. The likely reason is survivorship bias: the universe is today's index members. So no alpha here should be read as skill.
+- **The trap shows up as a momentum bet.** Compared with the fix, it leans toward recent losers: a momentum beta of -0.19 (standard error 0.05). Without 2009 it is still -0.13 (0.04), so this is not only the 2009 rebound. This supports the explanation above using data the optimizer never saw.
+
 ## How it works
 
 - **Scenarios without simulation.** Lognormal annual moments have a closed form, so there is no Monte Carlo noise. Covariances use Ledoit-Wolf shrinkage on two years of daily returns.
-- **A license-free solver.** Holding at most 20 of 393 stocks is a mixed-integer quadratic program, and Gurobi's free license is too small for it. I use a multi-start swap search that solves the weights exactly for each stock set. On 31 instances where Gurobi hit a 30-second limit, it matched or beat Gurobi's portfolio risk every time, at about 1.5 seconds each on one core. That check used the original project's inputs, so it is not reproducible from this repo. Backtests use fewer restarts for speed. It does not prove optimality; a Gurobi backend is included for that.
+- **A license-free solver.** Holding at most 20 stocks out of hundreds is a mixed-integer quadratic program, and Gurobi's free license is too small for it. I use a multi-start swap search that solves the weights exactly for each stock set. I compared it with Gurobi on the original course data, which had 393 stocks rather than the 381 used here. On 31 instances where Gurobi hit a 30-second limit, it matched or beat Gurobi's portfolio risk every time, at about 1.5 seconds each on one core. Those inputs are not public, so that check is not reproducible from this repo. Backtests use fewer restarts for speed. It does not prove optimality; a Gurobi backend is included for that.
 - **Tests that matter.** Scrambling future prices leaves every decision unchanged, the solver matches brute force on small problems, and the closed-form moments match simulation.
 
 ## Run it
@@ -54,11 +70,13 @@ pytest
 python scripts/download_prices.py
 python scripts/run_experiments.py     # writes results/*.csv
 python scripts/make_figures.py
+python scripts/download_factors.py
+python scripts/run_factors.py         # writes results/factor_attribution.csv
 ```
 
 ## Limits
 
-- **Survivorship bias.** The universe is stocks in the S&P 500 today. Companies that failed are missing, which flatters every strategy, and rebounds from crashes most of all.
+- **Survivorship bias.** The universe is stocks in the S&P 500 today. Companies that failed are missing, which flatters every strategy, and rebounds from crashes most of all. The equal-weight control's 3.0% alpha is probably a sign of it.
 - **Few independent observations.** 18 years contains one 2008. The effect is largest right after that crash.
 - **Costs are simple.** Results are before costs. At 10 basis points per dollar traded, final value drops 2 to 3% for the optimized portfolios.
 - **Prices.** The committed results use Yahoo Finance adjusted closes, built by `scripts/download_prices.py` in December 2026. Yahoo revises adjusted prices, so a later download may move the numbers slightly.
