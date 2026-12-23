@@ -42,7 +42,7 @@ The fix is to minimize the covariance of log returns, which has no such term.
 
 ## Is it more than known styles?
 
-Mostly no. I regressed monthly returns above the Treasury bill rate on the five Fama-French factors plus momentum, 216 months, 2008 to 2025. Alpha is the yearly return those styles do not explain. Standard errors are Newey-West.
+Mostly no. I regressed monthly returns above the Treasury bill rate on the five Fama-French factors plus momentum, 216 months, 2008 to 2025. Alpha is the yearly return those styles do not explain. Standard errors are Newey-West. The portfolio changes every year, so read each beta as an average over the 18 years, not a fixed exposure.
 
 | | Alpha per year (std. error) | 95% interval | Market beta | Profitability beta | Momentum beta |
 |---|---|---|---|---|---|
