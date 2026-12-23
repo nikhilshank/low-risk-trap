@@ -36,3 +36,11 @@ def sharpe_difference(a, b, block=12, draws=5000, seed=0):
     point = x.mean(0) / x.std(0, ddof=1) * np.sqrt(12)
     return {"difference": point[0] - point[1], "low": np.quantile(d, .025),
             "high": np.quantile(d, .975), "share_positive": (d > 0).mean()}
+
+
+def year_stats(value, year):
+    """(return, worst fall) in one calendar year from daily values. Starts from the last value of
+    the year before, or from the first value if the portfolio began during the year."""
+    before = value[value.index.year < year].iloc[-1:]
+    path = pd.concat([before, value[value.index.year == year]])
+    return path.iloc[-1] / path.iloc[0] - 1, max_drawdown(path)

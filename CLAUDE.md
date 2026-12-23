@@ -8,11 +8,14 @@ Read README.md first, then ROADMAP.md for what to build next.
 - `python scripts/run_experiments.py --prices data/prices.csv` takes roughly 10 minutes on 2 cores. Run it in the background.
 - `python scripts/make_figures.py` redraws figures from results/.
 - `python scripts/download_factors.py`, then `python scripts/run_factors.py`, redoes the factor attribution in seconds.
+- `python scripts/build_dashboard_data.py` rebuilds results/dashboard/. About 30 minutes on 8 cores; run it in the background.
+- `pip install -r app/requirements.txt`, then `streamlit run app/dashboard.py`, opens the dashboard.
 
 ## Layout
 - `src/lowrisk/risk.py` estimates inputs. `risk="net"` is the trap, `risk="log"` is the fix.
 - `optimize.py` has the solvers, `strategies.py` maps inputs to weights, `backtest.py` runs the loop, `metrics.py` scores it.
 - `factors.py` loads the Fama-French data and runs the attribution. Factors only score backtests; strategies never see them.
+- `app/dashboard.py` is the page and `app/data.py` loads its files. The app only reads results/; it never solves anything.
 - A strategy is any function `Inputs -> weights`. Add new ones in `strategies.py`; nothing else changes.
 
 ## Rules
