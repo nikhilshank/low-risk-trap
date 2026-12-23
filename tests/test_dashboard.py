@@ -1,0 +1,69 @@
+"""The dashboard's committed files must be complete and agree with the published backtests."""
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from lowrisk.metrics import max_drawdown, year_stats
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "app"))
+import data  # noqa: E402
+
+
+def test_year_stats():
+    days = pd.to_datetime(["2007-12-31", "2008-03-03", "2008-12-31", "2009-06-30"])
+    value = pd.Series([1.0, 0.5, 0.8, 2.0], index=days)
+    assert year_stats(value, 2008) == pytest.approx((-0.2, -0.5))
+    assert year_stats(value.iloc[1:], 2008) == pytest.approx((0.6, 0.0))   # began during the year
+
+
+def test_every_choice_has_results():
+    s = data.load_summary()
+    assert len(s) == 300 and not s.duplicated(["month", "risk", "k", "target"]).any()
+    assert not s.isna().any().any()
+    for month in range(1, 13):
+        rows, values = s[s.month == month], data.load_values(month)
+        assert values.shape[1] == 25 and not values.isna().any().any()
+        for r in rows.itertuples():
+            v = values["equal" if r.risk == "equal" else data.series_name(r.risk, r.k, r.target)]
+            assert v.iloc[-1] == pytest.approx(r.final_value, rel=1e-4)
+            assert max_drawdown(v) == pytest.approx(r.max_drawdown, abs=1e-4)
+
+
+def test_december_matches_published_backtests():
+    s = data.load_summary()
+    b = pd.read_csv(data.RESULTS / "backtests.csv")
+    b = b[b.strategy.eq("optimized_weights") & b.k.notna()]
+    names = {0.0: "low", 0.5: "medium", 1.0: "high"}
+    for r in b.itertuples():
+        mine = data.pick(s, 12, r.risk, int(r.k), "none" if np.isnan(r.c) else names[r.c]).iloc[0]
+        assert mine.final_value == pytest.approx(r.wealth, rel=1e-6)
+        assert mine.realized_vol == pytest.approx(r.realized_vol, rel=1e-6)
+
+
+def test_scoreboard_compares_within_month():
+    s = pd.DataFrame({"month": [1, 1, 2, 2], "risk": ["equal", "net", "equal", "log"],
+                      "realized_vol": [.2, .3, .1, .05], "final_value": [2, 3, 5, 4]})
+    assert data.scoreboard(s) == (2, 1, 1)
+
+
+def test_holdings_are_valid_portfolios():
+    h = data.load_holdings()
+    g = h.groupby(["month", "risk", "k", "target", "date"]).weight.agg(["sum", "count"]).reset_index()
+    assert len(g) == 288 * 18 - 24 * 2   # January and February start a year later
+    assert np.allclose(g["sum"], 1, atol=0.003) and (g["count"] <= g.k).all()
+
+
+def test_page_runs_for_every_control():
+    AppTest = pytest.importorskip("streamlit.testing.v1").AppTest
+    app = AppTest.from_file(str(ROOT / "app" / "dashboard.py"), default_timeout=60).run()
+    assert not app.exception
+    for month in ("January", "November"):
+        for target in ("None", "High"):
+            app.selectbox[0].set_value(target)
+            app.selectbox[1].set_value(month)
+            app.run()
+            assert not app.exception

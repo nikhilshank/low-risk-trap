@@ -72,7 +72,17 @@ python scripts/run_experiments.py     # writes results/*.csv
 python scripts/make_figures.py
 python scripts/download_factors.py
 python scripts/run_factors.py         # writes results/factor_attribution.csv
+python scripts/build_dashboard_data.py  # writes results/dashboard/, about 30 minutes on 8 cores
 ```
+
+To open the dashboard on your own machine (its results are committed, so nothing needs rebuilding):
+
+```bash
+pip install -r app/requirements.txt
+streamlit run app/dashboard.py
+```
+
+The dashboard covers 288 settings: two risk measures, 5, 10 or 20 stocks, four return targets and 12 start months. 284 had lower volatility than equal weight over the same dates, and none ended with more money. Start months March to November begin in 2007 there, to cover all of 2008, so they differ from the start-month chart above, which begins them in 2008.
 
 ## Limits
 
