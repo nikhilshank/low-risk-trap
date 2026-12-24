@@ -18,8 +18,8 @@ def summary(result, cost_bps=0):
             "turnover": result.turnover.iloc[1:].mean()}
 
 
-def monthly_returns(result):
-    return result.daily.resample("ME").last().pct_change().dropna()
+def monthly_returns(result, cost_bps=0):
+    return result.net_daily(cost_bps).resample("ME").last().pct_change().dropna()
 
 
 def _bootstrap(a, b, block, draws, seed):

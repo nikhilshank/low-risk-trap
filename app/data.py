@@ -33,6 +33,14 @@ def short_history():
     return b.set_index("risk").max_crashed_weight
 
 
+def yearly_cost(cost_bps):
+    """Growth per year lost to trading costs, by strategy: December start, yearly trading, no turnover limit."""
+    t = pd.read_csv(RESULTS / "trading.csv")
+    t = t[(t.month == 12) & (t.schedule == "yearly") & t.limit.isna()]
+    growth = t.pivot(index="strategy", columns="cost_bps", values="growth_per_year")
+    return growth[0] - growth[cost_bps]
+
+
 def load_values(month):
     return pd.read_csv(RESULTS / "dashboard" / f"values_{month:02d}.csv.gz", index_col=0, parse_dates=True)
 

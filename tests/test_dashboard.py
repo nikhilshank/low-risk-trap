@@ -54,6 +54,22 @@ def test_baselines_match_published_backtests():
         assert both[column + "_ours"].to_numpy() == pytest.approx(both[column].to_numpy(), rel=1e-6)
 
 
+def test_trading_matches_published_baselines():
+    """Yearly trading with no limit is the published setup, before costs and at 10 basis points."""
+    ours = pd.read_csv(data.RESULTS / "trading.csv").query("schedule == 'yearly' and limit.isna()")
+    published = pd.read_csv(data.RESULTS / "baselines.csv").query("sample == 'from 2008' and lookback == 2")
+    names = {("min_risk_20", "net"): "trap", ("min_risk_20", "log"): "fix", ("hrp", "log"): "hrp",
+             ("risk_parity", "log"): "risk_parity", ("equal_weight", "log"): "equal_weight"}
+    published = published.assign(strategy=[names.get(key) for key in zip(published.strategy, published.risk)])
+    for cost, wealth in [(0, "wealth"), (10, "wealth_10bps")]:
+        both = published.merge(ours[ours.cost_bps == cost], on=["strategy", "month"], suffixes=("", "_ours"))
+        assert len(both) == 60
+        assert both.final_value.to_numpy() == pytest.approx(both[wealth].to_numpy(), rel=1e-6)
+        if cost == 0:
+            for column in ("realized_vol", "sharpe", "max_crashed_weight"):
+                assert both[column + "_ours"].to_numpy() == pytest.approx(both[column].to_numpy(), rel=1e-6)
+
+
 def test_scoreboard_compares_within_month():
     s = pd.DataFrame({"month": [1, 1, 2, 2], "risk": ["equal", "net", "equal", "log"],
                       "realized_vol": [.2, .3, .1, .05], "final_value": [2, 3, 5, 4]})

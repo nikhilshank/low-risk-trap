@@ -16,9 +16,25 @@ class Result:
         """Holding-period returns after paying cost_bps on every dollar traded."""
         return (1 + self.periods) * (1 - self.turnover.to_numpy() * cost_bps / 1e4) - 1
 
+    def net_daily(self, cost_bps):
+        """Daily value after costs. Trades happen at the close, so each cost first shows the next day."""
+        kept = (1 - self.turnover * cost_bps / 1e4).cumprod()
+        paid_so_far = kept.reindex(self.daily.index).shift(1).ffill().fillna(1.0)
+        return self.daily * paid_so_far
 
-def run(prices, dates, estimator, strategy):
-    """estimator(prices_up_to_date, date) -> Inputs. It is only ever handed past prices."""
+
+def limit_trades(target, held, max_turnover):
+    """Move from `held` toward `target`, but trade at most max_turnover (sum of |trades|).
+    Every trade is cut by the same share, so the result is a mix of the old and new portfolios."""
+    wanted = np.abs(target - held).sum()
+    if wanted <= max_turnover:
+        return target
+    return held + (target - held) * max_turnover / wanted
+
+
+def run(prices, dates, estimator, strategy, max_turnover=None):
+    """estimator(prices_up_to_date, date) -> Inputs. It is only ever handed past prices.
+    max_turnover caps the trading at each rebalance, except the first, which buys in from cash."""
     n = prices.shape[1]
     drifted = np.zeros(n)                       # start in cash
     W, per, turn, value, nav = [], [], [], 1.0, [pd.Series([1.0], index=[dates[0]])]
@@ -27,6 +43,8 @@ def run(prices, dates, estimator, strategy):
         w = np.asarray(strategy(inp), float)
         if abs(w.sum() - 1) > 1e-6 or w.min() < -1e-9:
             raise ValueError(f"weights at {start.date()} are not long-only and fully invested")
+        if max_turnover is not None and W:
+            w = limit_trades(w, drifted, max_turnover)
         growth = prices.loc[start:end] / prices.loc[start]
         path = growth.to_numpy() @ w
         W.append(w); turn.append(np.abs(w - drifted).sum()); per.append(path[-1] - 1)

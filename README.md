@@ -80,6 +80,37 @@ December rebalances, 2008 to 2025. Every method here uses log-return risk unless
 - **The bad input fools the other methods too, but less.** Fed the trap's risk measure with one year of history, HRP held 33% in crashed stocks at the end of 2008. With the fix's measure it held 13%; equal weight held 23%. Spreading money out limits the damage. It does not remove the cause.
 - **After 2008, the fix matters much less.** Prices start in 2005, so a 5-year lookback can only be tested from 2010. There the trap's volatility was 11.6% and the fix's 11.5%, and the fix was calmer in only 5 of 12 rebalance months. At two years over the same period it was calmer in all 12, but the December gap was 0.4 points and its interval includes zero. Only at one year is the gap still clear (1.4 points, interval 0.1 to 2.8). The fix also had the worse worst year from 2010 on at two years, -11.4% against -6.9%. Its case rests mostly on one crash.
 
+## Does it survive realistic trading?
+
+Everything above trades once a year for free. Here each dollar traded costs 5, 10 or 25 basis points (25 is $0.25 per $100), the portfolios trade once a year or every quarter, and a turnover limit is on or off. Turnover counts buys and sells, so replacing the whole portfolio is 200%. Under the limit, at most 50% a year may be traded; if a strategy wants more, every trade is cut by the same share. I wrote down what would be interesting, and chose the 50%, before the first run (see the top of `scripts/run_trading.py`).
+
+December start, 2008 to 2025, no limit. What $1 became:
+
+| | Turnover per year | No costs | 5 bps | 10 bps | 25 bps | Quarterly: turnover | Quarterly: no costs | Quarterly: 25 bps |
+|---|---|---|---|---|---|---|---|---|
+| Net-return risk (trap) | 126% | $7.89 | $7.80 | $7.71 | $7.46 | 269% | $8.07 | $7.14 |
+| Log-return risk (fix) | 111% | $5.53 | $5.47 | $5.42 | $5.26 | 200% | $5.78 | $5.27 |
+| HRP | 38% | $8.62 | $8.59 | $8.56 | $8.46 | 115% | $8.76 | $8.31 |
+| Risk parity | 20% | $9.52 | $9.50 | $9.48 | $9.41 | 40% | $9.78 | $9.58 |
+| Equal weight | 18% | $10.88 | $10.86 | $10.84 | $10.77 | 36% | $11.33 | $11.12 |
+
+Volatility after 25 basis points:
+
+| | Yearly | Quarterly | Yearly, 50% limit | Quarterly, 50% limit |
+|---|---|---|---|---|
+| Net-return risk (trap) | 13.7% | 15.5% | 13.0% | 12.6% |
+| Log-return risk (fix) | 11.9% | 12.0% | 12.0% | 12.0% |
+| HRP | 14.0% | 14.1% | 14.0% | 14.1% |
+| Risk parity | 14.9% | 15.1% | 14.9% | 15.1% |
+| Equal weight | 16.5% | 16.8% | 16.5% | 16.7% |
+
+- **Costs do not change the story.** At 25 basis points the fix loses 0.3% a year, equal weight 0.1%. The order by final value is the same at every cost, schedule and limit. The fix stays calmer than HRP, risk parity and equal weight in all 12 start months, in every version.
+- **Trading the fix every quarter buys nothing.** Turnover nearly doubles, and volatility does not fall (95% interval on the change: -0.4 to 0.5 points). It was calmer than yearly trading in only 4 of 12 start months.
+- **Quarterly trading makes the trap jumpier, not clearly worse.** Its volatility rises from 13.7% to 15.5%, but the interval on that rise includes zero, and most of it is the 2009 rebound: without 2009 it goes from 12.3% to 12.9%. It also ended with more money before costs.
+- **A turnover limit hides part of the trap.** It cannot buy crashed stocks quickly, so its most ever held in them falls from 24% to 11% with yearly trading and 9% with quarterly. That is a side effect, not a cure: the risk measure is still wrong, and the fix is still calmer in December, by 1.0 points yearly (interval 0.1 to 2.0) and 0.6 points quarterly (interval -0.1 to 1.2, so not clear).
+- **The limit also made the fix richer, and I do not trust that yet.** Trading yearly at 25 basis points, it ended with $6.99 instead of $5.26, at the same volatility, and it was richer in all 12 start months. But its Sharpe gain over the unlimited fix is only just distinguishable from zero at 10 and 25 basis points, not at 0 or 5, and at no cost level with quarterly trading. That is among many comparisons. It is also a different portfolio: leftovers from partial trades mean it held up to 82 stocks, not 20.
+- **Still nothing beats equal weight.** No version here, at any cost, has a Sharpe ratio I could distinguish from it.
+
 ## How it works
 
 - **Scenarios without simulation.** Lognormal annual moments have a closed form, so there is no Monte Carlo noise. Covariances use Ledoit-Wolf shrinkage on two years of daily returns.
@@ -94,6 +125,7 @@ pytest
 python scripts/download_prices.py
 python scripts/run_experiments.py     # writes results/*.csv
 python scripts/run_baselines.py       # writes results/baselines.csv and baseline_tests.csv
+python scripts/run_trading.py         # writes results/trading.csv and trading_tests.csv
 python scripts/make_figures.py
 python scripts/download_factors.py
 python scripts/run_factors.py         # writes results/factor_attribution.csv
@@ -113,7 +145,7 @@ The dashboard covers 288 settings: two risk measures, 5, 10 or 20 stocks, four r
 
 - **Survivorship bias.** The universe is stocks in the S&P 500 today. Companies that failed are missing, which flatters every strategy, and rebounds from crashes most of all. The equal-weight control's 3.0% alpha is probably a sign of it.
 - **Few independent observations.** 18 years contains one 2008. The effect is largest right after that crash.
-- **Costs are simple.** Results are before costs. At 10 basis points per dollar traded, final value drops 2 to 3% for the optimized portfolios.
+- **Costs are simple.** Results are before costs unless they say otherwise. The cost tests charge a flat rate per dollar traded. Real costs rise in a crisis, which is when the trap trades crashed stocks, and taxes are ignored.
 - **Prices.** The committed results use Yahoo Finance adjusted closes, built by `scripts/download_prices.py` in December 2026. Yahoo revises adjusted prices, so a later download may move the numbers slightly.
 - **Two stocks are dropped.** JCI (Tyco's 2007 spin-offs) and EXPE (the 2011 TripAdvisor spin-off) show a one-day price collapse that shareholders never suffered, because the adjustment missed the spin-off. In a study of crashed stocks that is a fake crash. The course's original price file has both errors: the same one-day falls on the same dates. `check_prices` flags one-day falls over 50% for review; the ones left are real events, such as AIG in September 2008. Smaller spin-offs can still slip under that threshold.
 
