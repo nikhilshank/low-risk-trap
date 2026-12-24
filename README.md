@@ -1,5 +1,7 @@
 # The low-risk trap
 
+**[Open the live dashboard](https://low-risk-trap.streamlit.app)** (if it is asleep, click the wake-up button and give it a minute)
+
 **Ask an optimizer for the safest stock portfolio and it may hand you stocks that just crashed. This project shows why, fixes it, and measures what the fix is worth.**
 
 ![Risk measures on Dec 31, 2008](results/trap.png)
