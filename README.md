@@ -60,6 +60,26 @@ Mostly no. I regressed monthly returns above the Treasury bill rate on the five 
 - **The control has alpha, and that is a warning.** Equal weight involves no stock picking, yet shows 3.0% a year. The likely reason is survivorship bias: the universe is today's index members. So no alpha here should be read as skill.
 - **The trap shows up as a momentum bet.** Compared with the fix, it leans toward recent losers: a momentum beta of -0.19 (standard error 0.05). Without 2009 it is still -0.13 (0.04), so this is not only the 2009 rebound. This supports the explanation above using data the optimizer never saw.
 
+## Does it survive harder baselines?
+
+Two well-known methods spread risk instead of minimizing it. **Risk parity** sizes positions so every stock contributes the same amount of risk. **Hierarchical risk parity (HRP)** groups stocks that move together, then splits money down that family tree, giving more to the calmer side. Both hold all 381 stocks. Everything above uses two years of price history, so I also changed that lookback.
+
+December rebalances, 2008 to 2025. Every method here uses log-return risk unless it says trap:
+
+| | Volatility, 1-year lookback | 2-year | 3-year | Sharpe ratio, 2-year | Final value of $1, 2-year | Yearly turnover, 2-year |
+|---|---|---|---|---|---|---|
+| Net-return risk (trap) | 17.7% | 13.7% | 12.8% | 0.63 | $7.89 | 126% |
+| Log-return risk (fix) | **12.3%** | **11.9%** | **12.0%** | 0.87 | $5.53 | 111% |
+| HRP | 14.0% | 14.0% | 14.1% | 0.90 | $8.62 | 38% |
+| Risk parity | 14.8% | 14.9% | 15.0% | 0.88 | $9.52 | 20% |
+| Equal weight | 16.5% | 16.5% | 16.5% | 0.88 | $10.88 | 18% |
+
+- **A shorter lookback makes the trap far worse.** With one year of history, the trap put 87% of the portfolio in crashed stocks at the end of 2008, and ended up more volatile than equal weight. The fix held none then, and never more than 0.4%. Part of that volatility was the 2009 rebound, not losses.
+- **The fix is still the calmest.** HRP was 2.1 points more volatile at two years (95% interval 0.9 to 3.3). The fix beat HRP and risk parity on volatility in all 12 rebalance months, at every lookback. Those months overlap, so they are not 12 separate proofs.
+- **That calm is not free.** HRP and risk parity ended with more money and traded far less. Neither they nor any other version tested here had a Sharpe ratio I could distinguish from equal weight's.
+- **The bad input fools the other methods too, but less.** Fed the trap's risk measure with one year of history, HRP held 33% in crashed stocks at the end of 2008. With the fix's measure it held 13%; equal weight held 23%. Spreading money out limits the damage. It does not remove the cause.
+- **After 2008, the fix matters much less.** Prices start in 2005, so a 5-year lookback can only be tested from 2010. There the trap's volatility was 11.6% and the fix's 11.5%, and the fix was calmer in only 5 of 12 rebalance months. At two years over the same period it was calmer in all 12, but the December gap was 0.4 points and its interval includes zero. Only at one year is the gap still clear (1.4 points, interval 0.1 to 2.8). The fix also had the worse worst year from 2010 on at two years, -11.4% against -6.9%. Its case rests mostly on one crash.
+
 ## How it works
 
 - **Scenarios without simulation.** Lognormal annual moments have a closed form, so there is no Monte Carlo noise. Covariances use Ledoit-Wolf shrinkage on two years of daily returns.
@@ -73,6 +93,7 @@ pip install -e ".[data,test]"
 pytest
 python scripts/download_prices.py
 python scripts/run_experiments.py     # writes results/*.csv
+python scripts/run_baselines.py       # writes results/baselines.csv and baseline_tests.csv
 python scripts/make_figures.py
 python scripts/download_factors.py
 python scripts/run_factors.py         # writes results/factor_attribution.csv

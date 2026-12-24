@@ -44,6 +44,16 @@ def test_december_matches_published_backtests():
         assert mine.realized_vol == pytest.approx(r.realized_vol, rel=1e-6)
 
 
+def test_baselines_match_published_backtests():
+    """The 2-year lookback is the published setup, so both scripts must agree."""
+    ours = pd.read_csv(data.RESULTS / "baselines.csv").query("sample == 'from 2008' and lookback == 2")
+    published = pd.read_csv(data.RESULTS / "start_month.csv").replace({"strategy": {"optimized_weights": "min_risk_20"}})
+    both = published.merge(ours, on=["strategy", "risk", "month"], suffixes=("", "_ours"))
+    assert len(both) == 36
+    for column in ("realized_vol", "wealth", "max_crashed_weight"):
+        assert both[column + "_ours"].to_numpy() == pytest.approx(both[column].to_numpy(), rel=1e-6)
+
+
 def test_scoreboard_compares_within_month():
     s = pd.DataFrame({"month": [1, 1, 2, 2], "risk": ["equal", "net", "equal", "log"],
                       "realized_vol": [.2, .3, .1, .05], "final_value": [2, 3, 5, 4]})

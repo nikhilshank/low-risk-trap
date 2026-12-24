@@ -3,6 +3,8 @@
 min_variance       continuous Markowitz, no limit on the number of stocks
 cardinality(...)   hold at most k stocks, optimize the weights       ("optimized weights")
 equal_selection    hold exactly k stocks at 1/k each                 ("equal weights")
+risk_parity        every stock contributes the same share of the risk
+hierarchical_risk_parity   split money down a family tree of similar stocks
 
 The k-stock problems are mixed-integer quadratic programs. The default solver is a multi-start
 swap search: hold a set of k stocks, try exchanging one for another, keep the best improvement,
@@ -10,7 +12,9 @@ stop when no swap helps. Weights for a fixed set are solved exactly. It needs no
 does not prove optimality. `gurobi_cardinality` does, given a full (e.g. academic) license.
 """
 import numpy as np
+from scipy.cluster.hierarchy import leaves_list, linkage
 from scipy.optimize import nnls
+from scipy.spatial.distance import pdist
 
 _PENALTY = 1e4
 
@@ -53,6 +57,57 @@ def min_variance(cov, mu=None, target=None):
     if x is None:
         raise ValueError("target return is above every stock's expected return")
     return x
+
+
+def risk_parity(cov, tol=1e-10, max_sweeps=1000):
+    """Weights where every stock contributes the same risk: x_i * (cov @ x)_i is equal for all i.
+
+    One stock at a time, with the rest fixed, that condition is a quadratic in x_i:
+    cov_ii x_i^2 + (risk shared with the others) x_i - 1/n = 0. Take the positive root, move to the
+    next stock, and repeat until nothing changes. Positive weights with this property are unique."""
+    n = len(cov)
+    c = cov * n / np.trace(cov)
+    diag = np.diag(c)
+    x = 1 / np.sqrt(diag * c.sum())   # close to the right size; any positive start works
+    for _ in range(max_sweeps):
+        for i in range(n):
+            shared = c[i] @ x - diag[i] * x[i]
+            x[i] = (-shared + np.sqrt(shared**2 + 4 * diag[i] / n)) / (2 * diag[i])
+        if np.abs(x * (c @ x) * n - 1).max() < tol:
+            return x / x.sum()
+    raise ValueError("risk parity did not converge")
+
+
+def _cluster_variance(cov, idx):
+    """Variance of a group of stocks, each weighted by one over its own variance."""
+    sub = cov[np.ix_(idx, idx)]
+    w = 1 / np.diag(sub)
+    w /= w.sum()
+    return w @ sub @ w
+
+
+def hierarchical_risk_parity(cov):
+    """Lopez de Prado (2016). Never inverts the covariance matrix.
+
+    1. Tree: stocks are close if their correlations with every stock are alike (single linkage).
+    2. Order: line the stocks up as the tree's leaves, so similar stocks are neighbours.
+    3. Split: halve the line repeatedly, giving each half money in inverse proportion to its variance."""
+    sd = np.sqrt(np.diag(cov))
+    corr = np.clip(cov / np.outer(sd, sd), -1, 1)
+    distance = np.sqrt((1 - corr) / 2)
+    order = leaves_list(linkage(pdist(distance), "single"))   # pdist compares whole rows, not single pairs
+    w = np.ones(len(cov))
+    groups = [order]
+    while groups:
+        group = groups.pop()
+        if len(group) == 1:
+            continue
+        left, right = group[:len(group) // 2], group[len(group) // 2:]
+        a, b = _cluster_variance(cov, left), _cluster_variance(cov, right)
+        w[left] *= b / (a + b)
+        w[right] *= a / (a + b)
+        groups += [left, right]
+    return w
 
 
 def _starts(cov, mu, k, target, n_random, rng):

@@ -99,6 +99,11 @@ def trap_section():
     st.markdown(
         f"So a portfolio of up to 20 stocks, built only to minimize textbook risk, put **{held['net']:.0%}** of its "
         f"money in Seagate. The same portfolio built with the fix put in **{held['log']:.0%}**.")
+    short = data.short_history()
+    st.markdown(
+        f"Those portfolios learn from two years of prices. With only one year, the textbook version "
+        f"put **{short['net']:.0%}** of its money in stocks that had just fallen more than 50%. "
+        f"The fix never held more than **{short['log']:.1%}** in such stocks, in any year.")
     with st.expander("Why does this happen?"):
         st.markdown(
             "The textbook measure counts risk in dollars gained or lost per dollar invested, around what the model "
