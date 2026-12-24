@@ -73,8 +73,10 @@ def score(result, cost, year_ends, trades_per_year):
     value = result.net_daily(cost)
     yearly = value.loc[year_ends].pct_change().dropna()
     years = len(yearly)
+    monthly = metrics.monthly_returns(result, cost)
     return {"final_value": value.iloc[-1], "growth_per_year": value.iloc[-1] ** (1 / years) - 1,
-            "realized_vol": metrics.monthly_returns(result, cost).std() * np.sqrt(12),
+            "realized_vol": monthly.std() * np.sqrt(12),
+            "vol_without_2009": monthly[monthly.index.year != 2009].std() * np.sqrt(12),   # added after the first run
             "sharpe": metrics.sharpe(yearly), "worst_year": yearly.min(),
             "max_drawdown": metrics.max_drawdown(value),
             "yearly_turnover": result.turnover.iloc[1:].mean() * trades_per_year}

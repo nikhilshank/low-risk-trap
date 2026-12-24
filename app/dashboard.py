@@ -258,13 +258,16 @@ def factor_section():
 
 
 def limits_section():
+    cost = data.yearly_cost(25)
     st.header("What this cannot tell you")
     st.markdown(
         "- **Failed companies are missing.** The stocks are today's S&P 500 members, which flatters every strategy, "
         "and rebounds from crashes most of all.\n"
         "- **There was only one 2008.** The trap matters most right after a crash that big, and this history "
         "has one.\n"
-        "- **Costs and taxes are left out.** Real results would be lower.\n"
+        "- **Costs and taxes are left out.** Real results would be lower. I tested costs separately: if "
+        f"trading costs 0.25% of every dollar traded, the 20-stock fix loses about {cost.fix:.1%} a year and equal "
+        f"weight {cost.equal_weight:.1%}. Taxes are not tested.\n"
         "- **This is a research project, not investment advice.**")
 
 

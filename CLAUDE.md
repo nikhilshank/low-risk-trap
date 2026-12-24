@@ -7,6 +7,7 @@ Read README.md first, then ROADMAP.md for what to build next.
 - `pip install -e ".[data,test]"`, then `pytest`. Run tests before every commit.
 - `python scripts/run_experiments.py --prices data/prices.csv` takes roughly 10 minutes on 2 cores. Run it in the background.
 - `python scripts/run_baselines.py` redoes the risk parity, HRP and lookback comparison. About 15 minutes on 8 cores; run it in the background.
+- `python scripts/run_trading.py` redoes the costs, quarterly trading and turnover limit comparison. About 8 minutes on 8 cores; run it in the background.
 - `python scripts/make_figures.py` redraws figures from results/.
 - `python scripts/download_factors.py`, then `python scripts/run_factors.py`, redoes the factor attribution in seconds.
 - `python scripts/build_dashboard_data.py` rebuilds results/dashboard/. About 30 minutes on 8 cores; run it in the background.
