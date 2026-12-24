@@ -43,12 +43,13 @@ def load_sectors(path):
     return pd.read_csv(path).set_index("ticker")["sector"]
 
 
-def rebalance_dates(prices, first_year=2007, last_year=2025, month=12):
-    """Last trading day of `month` in each year. The final date only closes the last holding period."""
+def rebalance_dates(prices, first_year=2007, last_year=2025, month=12, every=12):
+    """Last trading day of `month` in first_year, then of every `every`-th month (12 = yearly, 3 = quarterly),
+    up to `month` in last_year. The final date only closes the last holding period."""
     idx = prices.index
     dates = []
-    for year in range(first_year, last_year + 1):
-        days = idx[(idx.year == year) & (idx.month == month)]
+    for m in range(first_year * 12 + month - 1, last_year * 12 + month, every):   # months counted from year 0
+        days = idx[(idx.year == m // 12) & (idx.month == m % 12 + 1)]
         if len(days):
             dates.append(days[-1])
     return dates

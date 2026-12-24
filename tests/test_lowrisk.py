@@ -1,12 +1,14 @@
 """Run with: pytest. Uses made-up prices, so no data download is needed."""
+import sys
 from itertools import combinations
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 
 from lowrisk import metrics, strategies
-from lowrisk.backtest import run
+from lowrisk.backtest import limit_trades, run
 from lowrisk.data import check_prices, rebalance_dates
 from lowrisk.optimize import cardinality, equal_selection, hierarchical_risk_parity, min_variance, risk_parity
 from lowrisk.risk import estimate
@@ -160,6 +162,44 @@ def test_backtest_accounting(prices):
     assert (res.net_periods(10) < res.periods).all()
 
 
+def test_quarterly_dates(prices):
+    yearly = rebalance_dates(prices, 2007, 2010, 11)
+    quarterly = rebalance_dates(prices, 2007, 2010, 11, every=3)
+    assert [(d.year, d.month) for d in quarterly[:3]] == [(2007, 11), (2008, 2), (2008, 5)]
+    assert quarterly[::4] == yearly                          # same start, same end, three extra dates a year
+    assert all(prices.index[prices.index > d][0].month != d.month for d in quarterly)   # last trading day
+
+
+def test_limit_trades_by_hand():
+    held, target = np.array([.5, .5, 0]), np.array([0, .5, .5])   # wants to trade 1.0
+    assert limit_trades(target, held, .4) == pytest.approx([.3, .5, .2])
+    assert limit_trades(target, held, 1.0) == pytest.approx(target)
+
+
+def test_turnover_limit_holds_after_the_first_purchase(prices):
+    dates = rebalance_dates(prices, 2007, 2008, every=3)
+    args = prices, dates, estimate, strategies.optimized(3, None)
+    free, capped, loose = run(*args), run(*args, max_turnover=.05), run(*args, max_turnover=2)
+    assert free.turnover.iloc[1:].max() > .05                # so the limit has something to do
+    assert capped.turnover.iloc[0] == pytest.approx(1)
+    assert capped.turnover.iloc[1:].max() <= .05 + 1e-9
+    assert np.allclose(capped.weights.sum(axis=1), 1) and capped.weights.min().min() >= 0
+    pd.testing.assert_series_equal(loose.daily, free.daily)  # selling everything and rebuying is a turnover of 2
+
+
+def test_daily_value_after_costs(prices):
+    dates = rebalance_dates(prices, 2007, 2010, every=3)
+    res = run(prices, dates, estimate, strategies.optimized(3, None))
+    pd.testing.assert_series_equal(res.net_daily(0), res.daily)
+    net = res.net_daily(25)
+    assert net.iloc[-1] == pytest.approx((1 + res.net_periods(25)).prod())
+    # Buying $1 of stock at 25 basis points costs $0.0025, and it shows the day after the purchase.
+    assert net.iloc[0] == 1 and net.iloc[1] == pytest.approx(res.daily.iloc[1] * .9975)
+    ratio = (net / res.daily).loc[dates[1]:]                 # second rebalance: nothing yet, then its own cost
+    assert ratio.iloc[0] == pytest.approx(.9975)
+    assert ratio.iloc[1] == pytest.approx(.9975 * (1 - res.turnover.iloc[1] * .0025))
+
+
 def test_estimator_only_receives_past_prices(prices):
     seen = []
 
@@ -193,3 +233,20 @@ def test_vol_difference_finds_a_real_gap():
     rng = np.random.default_rng(0)
     d = metrics.vol_difference(pd.Series(rng.normal(0, .06, 240)), pd.Series(rng.normal(0, .03, 240)))
     assert d["low"] > 0 and d["difference"] == pytest.approx(.03 * np.sqrt(12), rel=.15)
+
+
+def test_trading_targets_ignore_the_future_and_replay_exactly(prices, monkeypatch):
+    """run_trading.py solves each date once and reuses it. That must change nothing."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import run_trading
+    for name, risk in [("trap", "net"), ("fix", "log")]:      # 20 of 12 made-up stocks is impossible, so hold 3
+        monkeypatch.setitem(run_trading.STRATEGIES, name, (risk, strategies.optimized(3, None)))
+    dates = rebalance_dates(prices, 2007, 2008, every=3)
+    future = prices.copy()
+    future.loc[future.index > dates[2]] *= np.linspace(.1, 5, prices.shape[1])
+    a, b = run_trading.solve(prices, dates[2]), run_trading.solve(future, dates[2])
+    assert all(np.array_equal(a[name], b[name]) for name in run_trading.STRATEGIES)
+
+    targets = {d: run_trading.solve(prices, d)["hrp"] for d in dates[:-1]}
+    direct = run(prices, dates, lambda p, d: estimate(p, d, "log"), strategies.hierarchical_risk_parity, .1)
+    pd.testing.assert_series_equal(run_trading.replay(prices, dates, targets, .1).daily, direct.daily)
