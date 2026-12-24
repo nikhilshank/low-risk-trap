@@ -1,4 +1,5 @@
 """The dashboard's committed files must be complete and agree with the published backtests."""
+import ast
 import sys
 from pathlib import Path
 
@@ -10,7 +11,7 @@ from lowrisk.metrics import max_drawdown, year_stats
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "app"))
-import data  # noqa: E402
+import dashboard_data as data  # noqa: E402
 
 
 def test_year_stats():
@@ -81,6 +82,53 @@ def test_holdings_are_valid_portfolios():
     g = h.groupby(["month", "risk", "k", "target", "date"]).weight.agg(["sum", "count"]).reset_index()
     assert len(g) == 288 * 18 - 24 * 2   # January and February start a year later
     assert np.allclose(g["sum"], 1, atol=0.003) and (g["count"] <= g.k).all()
+
+
+# One working call for each function the dashboard takes from dashboard_data.
+CALLS = {
+    "series_name": lambda: data.series_name("log", 20, "none"),
+    "load_trap": lambda: data.load_trap(),
+    "weight_on": lambda: data.weight_on("net", "STX", "2008-12-31"),
+    "short_history": lambda: data.short_history(),
+    "yearly_cost": lambda: data.yearly_cost(25),
+    "load_values": lambda: data.load_values(12),
+    "load_holdings": lambda: data.load_holdings(),
+    "load_summary": lambda: data.load_summary(),
+    "pick": lambda: data.pick(data.load_summary(), 12, "log", 20, "none"),
+    "scoreboard": lambda: data.scoreboard(data.load_summary()),
+    "growth_and_drawdown": lambda: data.growth_and_drawdown(data.load_values(12), "log_20_none", "Your pick"),
+    "load_alpha": lambda: data.load_alpha(),
+}
+
+
+def names_used_from_data():
+    """Every NAME written as data.NAME in dashboard.py."""
+    tree = ast.parse((ROOT / "app" / "dashboard.py").read_text(encoding="utf-8"))
+    return {n.attr for n in ast.walk(tree)
+            if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id == "data"}
+
+
+def test_dashboard_only_uses_names_that_exist():
+    used = names_used_from_data()
+    assert not [name for name in used if not hasattr(data, name)]
+    functions = {name for name in used if callable(getattr(data, name))}
+    assert functions == set(CALLS), "keep CALLS in step with what dashboard.py calls"
+
+
+@pytest.mark.parametrize("name", CALLS)
+def test_every_function_the_dashboard_calls_runs(name):
+    result = CALLS[name]()
+    assert result is not None
+    if hasattr(result, "empty"):
+        assert not result.empty
+
+
+def test_page_survives_an_old_copy_of_its_module(monkeypatch):
+    """The December 2026 crash: Streamlit ran a new dashboard.py with the previous module still in memory."""
+    AppTest = pytest.importorskip("streamlit.testing.v1").AppTest
+    monkeypatch.delattr(data, "short_history")
+    app = AppTest.from_file(str(ROOT / "app" / "dashboard.py"), default_timeout=60).run()
+    assert not app.exception
 
 
 def test_page_runs_for_every_control():
