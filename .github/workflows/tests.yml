@@ -20,5 +20,5 @@ jobs:
             app/requirements.txt
       # The "data" extra (Yahoo downloads) is left out: no test needs prices.
       # The app's requirements are included, or the dashboard page test would skip itself.
-      - run: pip install -e ".[test]" -r app/requirements.txt
+      - run: pip install -e ".[test,writeup]" -r app/requirements.txt
       - run: pytest -ra   # -ra names any skipped or failed test in the log
