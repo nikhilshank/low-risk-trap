@@ -8,4 +8,4 @@ Each milestone is one branch and one pull request.
 4. **Automated tests.** GitHub Actions running the tests on every push and pull request, with a passing badge at the top of the README.
 5. **Harder baselines.** Risk parity and hierarchical risk parity. Compare with 1, 3 and 5 year lookbacks.
 6. **Realistic trading.** Quarterly rebalancing, a turnover limit, and costs at 5, 10 and 25 basis points.
-7. **Write-up.** A two-page PDF and a license.
+7. **Write-up.** A two-page PDF, a license, and one clean README. The PDF reads its numbers from results/ and is rebuilt by `scripts/build_writeup.py`.
