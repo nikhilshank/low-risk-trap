@@ -1,11 +1,11 @@
 # Roadmap
 
-Each milestone is one branch and one pull request.
+All seven milestones are done. Ideas for later work are in the README under "What I'd do next".
 
-1. **Public data. Merged.** Run `download_prices.py`, check for bad prices and gaps, rerun everything, update the README. Done when a fresh clone reproduces the README.
-2. **Factor attribution.** Regress monthly returns on the Fama-French five factors plus momentum (Ken French's data library). Question: is this strategy anything more than low market exposure and defensive stocks? Report alpha with its standard error, and use the real risk-free rate.
-3. **Dashboard.** Streamlit app: pick the risk measure, number of stocks and start month; see growth, drawdowns, holdings, and the 2008, 2020 and 2022 results. Precompute results so it loads fast. Deploy it and link it at the top of the README.
-4. **Automated tests.** GitHub Actions running the tests on every push and pull request, with a passing badge at the top of the README.
-5. **Harder baselines.** Risk parity and hierarchical risk parity. Compare with 1, 3 and 5 year lookbacks.
-6. **Realistic trading.** Quarterly rebalancing, a turnover limit, and costs at 5, 10 and 25 basis points.
-7. **Write-up.** A two-page PDF, a license, and one clean README. The PDF reads its numbers from results/ and is rebuilt by `scripts/build_writeup.py`.
+1. **Public data. Done.** Rebuilt every result from public Yahoo Finance prices. [PR 1](https://github.com/nikhilshank/low-risk-trap/pull/1).
+2. **Factor attribution. Done.** Regressed monthly returns on the Fama-French five factors plus momentum. [PR 2](https://github.com/nikhilshank/low-risk-trap/pull/2).
+3. **Dashboard. Done.** Built the Streamlit app that shows the precomputed results. [PR 3](https://github.com/nikhilshank/low-risk-trap/pull/3), with a deploy crash fixed in [PR 7](https://github.com/nikhilshank/low-risk-trap/pull/7).
+4. **Automated tests. Done.** Set up GitHub Actions to run the tests on every push and pull request. [PR 4](https://github.com/nikhilshank/low-risk-trap/pull/4).
+5. **Harder baselines. Done.** Added risk parity and hierarchical risk parity, with 1, 3 and 5 year lookbacks. [PR 5](https://github.com/nikhilshank/low-risk-trap/pull/5).
+6. **Realistic trading. Done.** Added quarterly rebalancing, a turnover limit, and costs of 5, 10 and 25 basis points. [PR 6](https://github.com/nikhilshank/low-risk-trap/pull/6).
+7. **Write-up. Done.** Added the two-page PDF, the MIT license and one clean README. [PR 8](https://github.com/nikhilshank/low-risk-trap/pull/8).
