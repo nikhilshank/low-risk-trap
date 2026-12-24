@@ -4,7 +4,7 @@
 
 [![Tests](https://github.com/nikhilshank/low-risk-trap/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/nikhilshank/low-risk-trap/actions/workflows/tests.yml) [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-257de0)](pyproject.toml) [![License: MIT](https://img.shields.io/badge/license-MIT-257de0)](LICENSE)
 
-I started this project because a result in my course backtest looked wrong. A portfolio built to minimize risk gained 96% in 2009, more than double the market. Digging in, I found it had loaded up on stocks that had just crashed, because the textbook risk formula rates a collapsing stock as safe. This repo rebuilds the study from public data, explains the trap, fixes it, and tests whether the fix holds up. With the default December start, it lowers risk in every test that includes the 2008 crash. It does not beat simply holding every stock equally, and I say exactly where it falls short.
+In my course backtest, a portfolio built to minimize risk gained 96% in 2009, an odd result for a strategy meant to play it safe. Looking closer, I found the optimizer had been buying stocks that had just crashed, because the textbook risk formula rates a collapsing stock as safe. Here I rebuild the study on 18 years of public data, explain the failure, and fix it. The fix cuts volatility from 13.7% to 11.9% and holds up against risk parity, trading costs and factor models, lowering risk without beating the market.
 
 ## A crash makes a stock look safe
 
