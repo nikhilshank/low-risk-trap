@@ -9,7 +9,7 @@ import streamlit as st
 import data
 
 GITHUB_URL = "https://github.com/nikhilshank/low-risk-trap"
-LINKEDIN_URL = ""   # TODO Nikhil: paste your LinkedIn profile URL between the quotes
+LINKEDIN_URL = "https://www.linkedin.com/in/nikhil--shankar"
 
 ORANGE, BLUE, GREY, INK, MUTED = "#f47230", "#257de0", "#8a8a8a", "#191919", "#666666"
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
@@ -264,9 +264,9 @@ def limits_section():
 
 
 def footer():
-    linkedin = f'<a href="{LINKEDIN_URL}" target="_blank" rel="noopener">LinkedIn</a>' if LINKEDIN_URL else "LinkedIn (link coming soon)"
     st.html(f'<div class="footer">Built by Nikhil Shankar &nbsp;·&nbsp; '
-            f'<a href="{GITHUB_URL}" target="_blank" rel="noopener">Code on GitHub</a> &nbsp;·&nbsp; {linkedin}</div>')
+            f'<a href="{GITHUB_URL}" target="_blank" rel="noopener">Code on GitHub</a> &nbsp;·&nbsp; '
+            f'<a href="{LINKEDIN_URL}" target="_blank" rel="noopener">LinkedIn</a></div>')
 
 
 st.title("The low-risk trap")
