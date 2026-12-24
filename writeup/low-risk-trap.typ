@@ -37,33 +37,39 @@
 ]
 #block(width: 100%, stroke: 0.8pt + blue, fill: blue.lighten(94%), radius: 3pt, inset: 9pt, above: 1.1em)[
   #set par(justify: false, leading: 0.5em)
-  *Ask an optimizer for the safest stock portfolio and it may buy stocks that just crashed. A textbook risk formula is
-  why. Measuring risk in log returns fixes it and lowers volatility. It does not beat equal weighting.*
+  *An optimizer asked for the safest stock portfolio may buy stocks that just crashed. A textbook risk formula is why.
+  Measuring risk in log returns fixes it and lowers risk. It does not beat holding every stock equally.*
   #v(2pt)
   #grid(columns: (1fr, 1fr, 1.25fr, 1fr), column-gutter: 13pt,
     key(n.stx_net_rank + "th safest")[of #n.stocks stocks: the textbook rank of Seagate just after it fell #n.stx_fall.
       By how much its price moves, it ranks #n.stx_log_rank;th.],
     key(n.stx_trap)[of the minimum-variance portfolio went into Seagate that day. The fixed version bought none.],
-    key(n.trap_vol + " → " + n.fix_vol)[yearly volatility before and after the fix, #n.first to #n.last. The fix was
-      calmer in #n.months_wins of #n.months_total possible start months.],
-    key(n.grid_clear + " of " + n.grid)[optimized portfolios had a Sharpe ratio (return per unit of risk)
-      distinguishable from equal weight's.],
+    key(n.trap_vol + " → " + n.fix_vol)[yearly volatility (the size of return swings) before and after the fix, #n.first to #n.last. The fix was
+      calmer in #n.months_wins of #n.months_total start months.],
+    key(n.sharpe_zero + " of " + n.sharpe_tests)[tests could tell a Sharpe ratio (return per unit of risk) apart from
+      equal weighting's.],
   )
 ]
 
-= The trap: after a crash, a falling stock looks safe
+= A crash makes a stock look safe
+
+This started with a number that made no sense. In a Northwestern course project, my team backtested portfolios built to
+have as little risk as possible. In #n.rebound, one of them nearly doubled, gaining #n.course_gain. Low-risk portfolios are
+not supposed to do that. When I looked at what it held at the end of #n.crash_year, the answer was stocks that had just
+crashed, including #n.course_stx in Seagate after an #n.stx_fall fall. The optimizer was working correctly. The risk measure
+it was given was not.
 
 #grid(columns: (1fr, 3.35in), column-gutter: 14pt)[
-  A minimum-variance portfolio is the mix of stocks with the lowest estimated variance. I build one every December
-  from two years of daily prices, holding at most #n.most_held of #n.stocks large US stocks. At the end of #n.crash_year it put
-  #n.stx_trap of its money in Seagate, a disk-drive maker that had just lost #n.stx_fall of its value.
+  I rebuilt the study from public data. Each December the model picks the mix of at most #n.most_held of #n.stocks large
+  US stocks with the lowest estimated variance, using two years of daily prices. At the end of #n.crash_year it put
+  #n.stx_trap in Seagate. I call this the trap.
 
   Textbook models measure risk as the variance of the yearly net return. Let $G$ be what \$1 grows to in a year, and
   $sigma$ the volatility of its log returns, the size of its percentage moves. If $G$ is lognormal,
   $ "Var"(G) = bb(E)[G]^2 (e^(sigma^2) - 1). $
 
-  The second factor grows with how much the stock moves. The first, expected growth squared, is the problem. The model
-  extends Seagate's slide and expects \$1 to become #n.stx_growth. Swings around a small number are small in dollars,
+  The second factor grows with how much the stock moves. The first is expected growth squared. The model
+  extends Seagate's slide and expects \$1 to become #n.stx_growth. Swings around a small number are small,
   so the variance shrinks.
 
   Seagate's $sigma$ was #n.stx_log, against #n.jnj_log for Johnson & Johnson. Its textbook risk was #n.stx_net against
@@ -75,13 +81,13 @@
       measure (vertical) rates them about the same.])<scatter>
 ]
 
-= The fix: measure risk in log returns
+= Log returns remove the trap
 
 The fix minimizes the covariance of log returns instead. These measure percentage moves, so a low growth forecast cannot
 make a stock look safe. Nothing else changes. At its #n.years December rebalances, the fix never held a stock that had just
-fallen more than #n.crash. The trap once had #n.trap_crashed in them, about as much as equal weight (#n.equal_crashed), which ignores risk.
+fallen more than #n.crash. The trap once had #n.trap_crashed in them, about as much as holding every stock equally (#n.equal_crashed).
 
-= Main results: the fix is the calmest portfolio and ends with the least money
+= The fix lowers risk, and return falls with it
 
 Three baselines hold all #n.stocks stocks. *Equal weight* puts the same amount in each. *Risk parity* has each stock add the
 same risk. *Hierarchical risk parity* (HRP) groups stocks that move together and favors the calmer groups.
@@ -92,17 +98,15 @@ same risk. *Hierarchical risk parity* (HRP) groups stocks that move together and
     rule, table.header[][*Volatility*][*Sharpe ratio*][*Worst year*][*Max drawdown*][*\$1 became*],
     thin, ..n.table.flatten(), rule))<results>
 
-#text(size: 8.8pt)[Volatility: annualized from monthly returns. Sharpe ratio: mean yearly return over its standard
-deviation, with a zero risk-free rate. Max drawdown: largest fall from a peak.]
+#text(size: 8.8pt)[Volatility is annualized from monthly returns. Sharpe ratios use a zero risk-free rate. Max drawdown is
+the largest fall from a peak.]
 
-The trap ended richer than the fix because of one year. In #n.rebound crashed stocks rebounded, and it gained #n.trap_2009 against
-#n.fix_2009. Without #n.rebound it ends behind, #n.trap_no2009 to #n.fix_no2009 before costs. That
-explains the gap, but it is hindsight, not a point for the fix.
+The fix is the calmest of the five and ends with the least money. Its worst fall is almost as deep as the trap's.
 
 #pagebreak()
-#set par(spacing: 0.95em)
+#set par(spacing: 0.78em)
 
-= Robustness: the claim holds in most tests and fails with a five-year lookback
+= The claim holds in most tests and fails with a five-year lookback
 
 #let row(test, id, note) = (test, [#n.at(id + "_gap") (#n.at(id + "_int"))], [#n.at(id + "_wins") of #n.months_total], note,
   strong(n.at(id + "_held")))
@@ -110,7 +114,7 @@ explains the gap, but it is hindsight, not a point for the fix.
   the baseline named). Gaps are in percentage points for the December start, with #n.level intervals. *Yes* means calmer in
   every start month and an interval above zero; *Partly* means one of the two; *No* means
   neither. The lookback is how many years of prices each decision uses.],
-  text(size: 9pt, table(columns: (1.55fr, 1.15fr, 0.75fr, 2.8fr, 0.55fr), align: left, inset: (x: 4pt, y: 3.3pt),
+  text(size: 9pt, table(columns: (1.55fr, 1.15fr, 0.75fr, 2.8fr, 0.55fr), align: left, inset: (x: 4pt, y: 2.7pt),
     rule, table.header[*Test*][*Gap (interval)*][*Calmer in*][*What happened*][*Held?*], thin,
     ..row([#n.months_total start months], "months", [Gaps run from #n.gap_low to #n.gap_high points. The months overlap.]),
     ..row([#n.look1_years;-year lookback], "look1", [The trap once put #n.short_crashed in crashed stocks.]),
@@ -128,31 +132,27 @@ explains the gap, but it is hindsight, not a point for the fix.
     [The trap leans to recent losers, as section 1 predicts.], strong(n.mom_held),
     rule)))<tests>
 
-= What this shows: lower risk, no evidence of skill
+= The fix earns no detectable alpha, and its edge comes from around #n.crash_year
 
-*The fix has no alpha I can detect.* Alpha is the yearly return that known investment styles do not explain. I regressed
-#n.factor_months monthly returns on the five Fama-French factors (market, size, value, profitability, investment) plus
-momentum. The fix's alpha is #n.fix_alpha, with a #n.level interval of #n.fix_alpha_int. It acts like a portfolio with
-#n.fix_beta of the market's exposure. The trap differs mainly in its lean toward recent losers. That lean remains without
-#n.rebound (momentum exposure #n.mom_no2009, standard error #n.mom_no2009_se).
+*No detectable alpha.* Alpha is the yearly return that known investment styles do not explain. I regressed #n.factor_months monthly
+returns on the five Fama-French factors (market, size, value, profitability, investment) plus momentum. The fix's alpha is
+#n.fix_alpha (#n.level interval #n.fix_alpha_int), and its market exposure is #n.fix_beta. Compared with the fix, the trap leans
+toward recent losers, even without #n.rebound (momentum exposure #n.mom_no2009, standard error #n.mom_no2009_se).
 
-*No Sharpe ratio here can be told apart from equal weight's.* I ran #n.sharpe_tests comparisons across settings,
-baselines and trading rules (some overlap), and #n.sharpe_clear had an interval that excludes zero. For the fix, the
-difference in monthly data is #n.fix_sharpe_gap (#n.fix_sharpe_int). An interval that wide cannot rule out a real difference in either direction.
+*No separable Sharpe ratio.* I ran #n.sharpe_tests comparisons with equal weight across settings, baselines and trading rules, some of
+them overlapping. In #n.sharpe_clear did the interval exclude zero. For the fix, the difference in monthly data is
+#n.fix_sharpe_gap (#n.fix_sharpe_int), wide enough to hide a real difference in either direction.
 
-*The advantage is concentrated around #n.crash_year.* From #n.late_start on, the December gap is #n.late2_gap points (#n.late2_int). It
-stays clear only with a one-year lookback, at #n.late1_gap points (#n.late1_int). Volatility also
-counts gains. Leaving out #n.rebound, a year the trap gained #n.trap_2009, cuts the full-period gap from #n.months_gap to
-#n.no2009_gap points. The fix barely reduced the worst loss: the two drawdowns in @results are nearly equal.
+*One crash drives the edge.* In #n.rebound crashed stocks rebounded, and the trap gained #n.trap_2009 against the fix's #n.fix_2009.
+Volatility counts that gain as risk, so dropping #n.rebound cuts the gap from #n.months_gap to #n.no2009_gap points. It also
+erases the trap's lead in money: without that year \$1 becomes #n.trap_no2009 against #n.fix_no2009 before costs. From #n.late_start on, the gap is
+#n.late2_gap points (#n.late2_int). Only a one-year lookback keeps it clear, at #n.late1_gap (#n.late1_int).
 
-*Survivorship bias flatters every return in this paper.* The stocks are today's S&P 500 members, so companies that failed
-are missing. Equal weight is the control: it picks nothing, yet shows an alpha of #n.equal_alpha (#n.equal_alpha_int).
-That cannot be skill. The missing failures are the likely cause, and they flatter the trap and the fix too.
+*Survivorship bias flatters every return.* The stocks are today's S&P 500 members, so companies that failed are missing. Equal weight is the control. It picks nothing, yet shows an alpha of #n.equal_alpha (#n.equal_alpha_int), likely from this bias.
 
-*Costs are a flat rate per dollar traded.* Real costs rise in a crisis, which is exactly when the trap buys crashed
-stocks. Taxes are left out.
+*Costs are simplified.* The rate per dollar traded is flat. Real costs rise in a crisis, when the trap buys. I ignore taxes.
 
-= Methods: public data, exact formulas, no lookahead
+= The results rest on public data and exact formulas
 
 *Data.* Yahoo Finance adjusted closes for current S&P 500 members with prices since mid-#n.data_start. I dropped two
 stocks, Johnson Controls and Expedia. Their adjusted prices miss a spin-off, which shows up as a one-day crash that no
@@ -162,16 +162,26 @@ shareholder suffered.
 a year is then lognormal, and its mean and covariance have exact formulas. Nothing is simulated.
 
 *Solver.* Choosing at most #n.most_held stocks is a mixed-integer problem. My solver swaps one stock at a time, solves the
-weights exactly for each set, and restarts from many sets. I compared it with Gurobi, a commercial solver, on the original
-#n.gurobi_stocks;-stock course data. In all #n.gurobi_cases cases where Gurobi hit a #n.gurobi_limit;-second limit, it found equal or
-lower risk in about #n.gurobi_ours seconds. That data is not public, so this one check cannot be rerun from the
-repository. The backtests use fewer restarts, and the search does not prove a portfolio is optimal.
+weights exactly for each set, and restarts from many sets. I compared it with Gurobi, a commercial solver. In all
+#n.gurobi_cases cases where Gurobi hit a #n.gurobi_limit;-second limit, my solver found equal or lower risk in about #n.gurobi_ours
+seconds. It does not prove optimality, and backtests use fewer restarts.
+
+*Course data.* The Gurobi test and the #n.course_gain and #n.course_stx in section 1 used the course's #n.gurobi_stocks stocks.
+That data is private.
 
 *Intervals.* The #n.level intervals on volatility and Sharpe ratios come from a block bootstrap: I redraw the monthly
 returns #n.draws times in #n.block;-month blocks. Those on alpha and momentum use Newey-West standard errors.
 
-*No lookahead.* Each decision receives only prices up to its date. Automated tests scramble every later price and confirm
-that the inputs and the portfolios do not change.
+*No lookahead.* Each decision receives only prices up to its date. Tests scramble every later price and confirm that
+no input or portfolio changes.
+
+= Takeaway
+
+If you build minimum-variance portfolios, measure risk in log returns. The usual net-return variance quietly rewards stocks
+whose prices are collapsing, because it scales risk by expected growth. A cheap warning sign is a low-risk optimizer that
+buys recent crashes. Expect the fix to make portfolios calmer, mostly around crashes like #n.crash_year, and do not expect it
+to make them richer. Over #n.years years nothing here clearly beat holding every stock equally, and the honest result is
+lower risk at a lower return.
 
 #v(1fr)
 #line(length: 100%, stroke: 0.4pt + muted)

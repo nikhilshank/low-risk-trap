@@ -25,7 +25,7 @@ Read README.md first, then ROADMAP.md for what to build next.
 ## Rules
 - No lookahead. The estimator only receives prices up to the decision date. Add a test for any new data source.
 - Never commit price data, course handouts, or code from the course's scenario package.
-- Every number in README.md must come from a file in results/ (the 31-instance Gurobi comparison is the one exception). If results change, update the README.
+- Every number in README.md must come from a file in results/ (the exceptions, all from the private course data and labelled as such, are the 31-instance Gurobi comparison, the 96% gain and 17% Seagate weight, and the three-seed range). If results change, update the README.
 - Report what does not work too. Do not claim the strategy beats equal weight; the intervals say it cannot be shown.
 - Explain each change in plain language before moving on. The owner needs to defend every line in interviews.
 - Small, clear functions. No new dependencies without a reason.

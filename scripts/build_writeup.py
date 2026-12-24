@@ -43,7 +43,9 @@ NAMES = {"trap": "Net-return risk (trap)", "fix": "Log-return risk (fix)", "hrp"
 DATA_START = "2005"  # set in scripts/download_prices.py
 LEVEL = "95%"        # every interval in results/
 
-# The one comparison that is not in results/: it used the course's data, which is not public (see README).
+# The only figures that are not in results/. They used the course's data, which is not public (see README).
+# COURSE: the course's 20-stock, no-target model, run on its simulated returns for the end of 2008.
+COURSE = {"course_gain": "96%", "course_stx": "17%"}
 GUROBI = {"gurobi_stocks": "393", "gurobi_cases": "31", "gurobi_limit": "30", "gurobi_ours": "1.5"}
 
 
@@ -216,8 +218,8 @@ def sharpe_numbers():
               for f in ("baseline", "trading")]
     clear = [int(((d.low > 0) | (d.high < 0)).sum()) for d in (grid, *others)]
     fix = grid[(grid.risk == "log") & (grid.strategy == "optimized_weights") & (grid.k == 20) & grid.c.isna()].iloc[0]
-    return {"grid": str(len(grid)), "grid_clear": str(clear[0]), "sharpe_tests": str(len(grid) + sum(map(len, others))),
-            "sharpe_clear": str(sum(clear) or "none"), "fix_sharpe_gap": minus(f"{fix.difference:.2f}"),
+    return {"sharpe_tests": str(len(grid) + sum(map(len, others))),
+            "sharpe_clear": str(sum(clear) or "none"), "sharpe_zero": str(sum(clear)), "fix_sharpe_gap": minus(f"{fix.difference:.2f}"),
             "fix_sharpe_int": minus(f"{fix.low:.2f} to {fix.high:.2f}")}
 
 
@@ -254,7 +256,7 @@ def check_words(numbers):
 def values():
     """Every number in the paper, by name."""
     parts = [trap_numbers(), yearly_numbers(), trading_numbers(), lookback_numbers(), factor_numbers(),
-             sharpe_numbers(), bootstrap_numbers(), GUROBI, {"data_start": DATA_START, "level": LEVEL,
+             sharpe_numbers(), bootstrap_numbers(), COURSE, GUROBI, {"data_start": DATA_START, "level": LEVEL,
                                         "table": main_table(), "date": f"{DATE:%B %Y}",
                                         "orange": ORANGE, "blue": BLUE, "ink": INK, "muted": MUTED}]
     names = [k for p in parts for k in p]
