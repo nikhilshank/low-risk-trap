@@ -26,6 +26,13 @@ def weight_on(risk, ticker, date):
     return w.loc[date, ticker] if ticker in w else 0.0
 
 
+def short_history():
+    """Largest share ever held in crashed stocks when the published portfolios see one year of prices, not two."""
+    b = pd.read_csv(RESULTS / "baselines.csv")
+    b = b[(b["sample"] == "from 2008") & (b.strategy == "min_risk_20") & (b.lookback == 1) & (b.month == 12)]
+    return b.set_index("risk").max_crashed_weight
+
+
 def load_values(month):
     return pd.read_csv(RESULTS / "dashboard" / f"values_{month:02d}.csv.gz", index_col=0, parse_dates=True)
 

@@ -22,20 +22,34 @@ def monthly_returns(result):
     return result.daily.resample("ME").last().pct_change().dropna()
 
 
-def sharpe_difference(a, b, block=12, draws=5000, seed=0):
-    """Annualized Sharpe(a) - Sharpe(b) from monthly returns, with a 95% interval from a
-    paired circular block bootstrap (whole blocks of months, same months for both)."""
+def _bootstrap(a, b, block, draws, seed):
+    """(actual months, resampled months) for two portfolios. Paired circular block bootstrap:
+    whole blocks of months, the same months for both."""
     x = pd.concat([a, b], axis=1).dropna().to_numpy()
     n = len(x)
     rng = np.random.default_rng(seed)
     starts = rng.integers(0, n, (draws, int(np.ceil(n / block))))
     idx = ((starts[:, :, None] + np.arange(block)) % n).reshape(draws, -1)[:, :n]
-    s = x[idx]
+    return x, x[idx]
+
+
+def sharpe_difference(a, b, block=12, draws=5000, seed=0):
+    """Annualized Sharpe(a) - Sharpe(b) from monthly returns, with a 95% block-bootstrap interval."""
+    x, s = _bootstrap(a, b, block, draws, seed)
     sr = s.mean(1) / s.std(1, ddof=1) * np.sqrt(12)
     d = sr[:, 0] - sr[:, 1]
     point = x.mean(0) / x.std(0, ddof=1) * np.sqrt(12)
     return {"difference": point[0] - point[1], "low": np.quantile(d, .025),
             "high": np.quantile(d, .975), "share_positive": (d > 0).mean()}
+
+
+def vol_difference(a, b, block=12, draws=5000, seed=0):
+    """Annualized volatility(a) - volatility(b), with the same kind of interval."""
+    x, s = _bootstrap(a, b, block, draws, seed)
+    sd = s.std(1, ddof=1) * np.sqrt(12)
+    d = sd[:, 0] - sd[:, 1]
+    point = x.std(0, ddof=1) * np.sqrt(12)
+    return {"difference": point[0] - point[1], "low": np.quantile(d, .025), "high": np.quantile(d, .975)}
 
 
 def year_stats(value, year):

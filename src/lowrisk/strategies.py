@@ -1,6 +1,7 @@
 """Every strategy is a function: Inputs -> weights. That is all the backtest needs to know."""
 import numpy as np
 
+from . import optimize
 from .optimize import cardinality, equal_selection, min_variance
 
 
@@ -16,6 +17,14 @@ def equal_weight(inp):
 def inverse_vol(inp):
     w = 1 / inp.log_vol
     return w / w.sum()
+
+
+def risk_parity(inp):
+    return optimize.risk_parity(inp.cov)
+
+
+def hierarchical_risk_parity(inp):
+    return optimize.hierarchical_risk_parity(inp.cov)
 
 
 def top_sharpe(k):

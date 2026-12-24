@@ -8,7 +8,7 @@ import pytest
 from lowrisk import metrics, strategies
 from lowrisk.backtest import run
 from lowrisk.data import check_prices, rebalance_dates
-from lowrisk.optimize import cardinality, equal_selection, min_variance
+from lowrisk.optimize import cardinality, equal_selection, hierarchical_risk_parity, min_variance, risk_parity
 from lowrisk.risk import estimate
 
 
@@ -108,6 +108,47 @@ def test_optimizing_weights_never_adds_risk():
         assert a @ cov @ a <= b @ cov @ b + 1e-9
 
 
+@pytest.mark.parametrize("seed", range(5))
+def test_risk_parity_shares_risk_equally(seed):
+    cov, _ = random_problem(seed, 30)
+    w = risk_parity(cov)
+    assert w.sum() == pytest.approx(1) and w.min() > 0
+    assert w * (cov @ w) / (w @ cov @ w) == pytest.approx(np.full(30, 1 / 30))
+
+
+def test_risk_parity_is_inverse_volatility_when_correlations_are_equal():
+    sd = np.array([.1, .2, .4])
+    cov = np.outer(sd, sd) * (.3 + .7 * np.eye(3))
+    assert risk_parity(cov) == pytest.approx(1 / sd / (1 / sd).sum())
+
+
+def test_hrp_by_hand():
+    """Two pairs of near-twins, given in shuffled order. The tree must reunite the pairs; then the
+    first split is between pairs and the second is within each pair."""
+    sd = np.array([.1, .3, .2, .3])                  # stocks 0 and 2 are one pair, 1 and 3 the other
+    corr = np.eye(4)
+    corr[0, 2] = corr[2, 0] = corr[1, 3] = corr[3, 1] = .9
+    cov = corr * np.outer(sd, sd)
+    # Pair (0, 2): weights .8/.2, variance .64*.01 + .04*.04 + 2*.16*.9*.02 = .01376.
+    # Pair (1, 3): weights .5/.5, variance .09 * (1 + .9) / 2 = .0855.
+    first = .0855 / (.0855 + .01376)
+    assert hierarchical_risk_parity(cov) == pytest.approx([.8 * first, .5 * (1 - first), .2 * first, .5 * (1 - first)])
+
+
+def test_hrp_is_inverse_variance_when_nothing_is_correlated():
+    var = np.array([.01, .04, .09, .02, .05])
+    assert hierarchical_risk_parity(np.diag(var)) == pytest.approx(1 / var / (1 / var).sum())
+
+
+def test_parity_methods_fall_for_the_trap_too(prices):
+    """Same daily volatility, but S0 has crashed. Only the net measure hands it extra money."""
+    p = prices.copy()
+    p["S0"] = prices["S5"] * np.exp(-0.004 * np.arange(len(p)))
+    for method in (strategies.risk_parity, strategies.hierarchical_risk_parity):
+        net, log = (method(estimate(p, "2008-12-31", r)) for r in ("net", "log"))
+        assert net[0] > 1.5 * log[0]
+
+
 def test_backtest_accounting(prices):
     dates = rebalance_dates(prices, 2007, 2010)
     res = run(prices, dates, estimate, strategies.equal_weight)
@@ -129,7 +170,26 @@ def test_estimator_only_receives_past_prices(prices):
     assert seen and all(seen)
 
 
-def test_identical_series_have_no_sharpe_gap():
+def test_longer_lookback_still_sees_only_the_past_and_uses_more_of_it(prices):
+    date = pd.Timestamp("2008-12-31")
+    old, future = prices.copy(), prices.copy()
+    old.loc[:"2006-06-30"] *= np.linspace(1, 3, len(old.loc[:"2006-06-30"]))[:, None]
+    future.loc[future.index > date] *= 7
+    for years in (1, 2, 3):
+        def est(p):
+            return estimate(p, date, "log", years, 225 * years).cov
+        assert np.array_equal(est(prices), est(future))
+        assert np.array_equal(est(prices), est(old)) == (years < 3)   # only 3 years reaches back to mid-2006
+
+
+def test_identical_series_have_no_gap():
     r = pd.Series(np.random.default_rng(0).normal(.01, .04, 120))
-    d = metrics.sharpe_difference(r, r)
-    assert d["difference"] == d["low"] == d["high"] == 0
+    for test in (metrics.sharpe_difference, metrics.vol_difference):
+        d = test(r, r)
+        assert d["difference"] == d["low"] == d["high"] == 0
+
+
+def test_vol_difference_finds_a_real_gap():
+    rng = np.random.default_rng(0)
+    d = metrics.vol_difference(pd.Series(rng.normal(0, .06, 240)), pd.Series(rng.normal(0, .03, 240)))
+    assert d["low"] > 0 and d["difference"] == pytest.approx(.03 * np.sqrt(12), rel=.15)
