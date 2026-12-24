@@ -177,10 +177,10 @@ no input or portfolio changes.
 
 = Takeaway
 
-If you build minimum-variance portfolios, measure risk in log returns. The usual net-return variance quietly rewards stocks
+If you build minimum-variance portfolios, measure risk in log returns. The usual net-return variance rewards stocks
 whose prices are collapsing, because it scales risk by expected growth. A cheap warning sign is a low-risk optimizer that
 buys recent crashes. Expect the fix to make portfolios calmer, mostly around crashes like #n.crash_year, and do not expect it
-to make them richer. Over #n.years years nothing here clearly beat holding every stock equally, and the honest result is
+to make them richer. Over #n.years years nothing here clearly beat holding every stock equally, and the result is
 lower risk at a lower return.
 
 #v(1fr)
