@@ -2,11 +2,17 @@
 
 Everything shown comes from results/. The app only reads files; it never runs an optimizer.
 """
+import importlib
+
 import altair as alt
 import pandas as pd
 import streamlit as st
 
-import data
+import dashboard_data as data
+
+# Streamlit rereads this file on every visit, but keeps imported modules in memory. If a new version is
+# deployed while nobody has the page open, it would run this file against the old module and crash.
+importlib.reload(data)
 
 GITHUB_URL = "https://github.com/nikhilshank/low-risk-trap"
 LINKEDIN_URL = "https://www.linkedin.com/in/nikhil--shankar"

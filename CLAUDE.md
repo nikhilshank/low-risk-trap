@@ -17,7 +17,7 @@ Read README.md first, then ROADMAP.md for what to build next.
 - `src/lowrisk/risk.py` estimates inputs. `risk="net"` is the trap, `risk="log"` is the fix.
 - `optimize.py` has the solvers, `strategies.py` maps inputs to weights, `backtest.py` runs the loop, `metrics.py` scores it.
 - `factors.py` loads the Fama-French data and runs the attribution. Factors only score backtests; strategies never see them.
-- `app/dashboard.py` is the page and `app/data.py` loads its files. The app only reads results/; it never solves anything.
+- `app/dashboard.py` is the page and `app/dashboard_data.py` loads its files. The app only reads results/; it never solves anything.
 - A strategy is any function `Inputs -> weights`. Add new ones in `strategies.py`; nothing else changes.
 
 ## Rules
