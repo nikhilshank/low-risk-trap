@@ -1,5 +1,7 @@
 # The low-risk trap
 
+[![Tests](https://github.com/nikhilshank/low-risk-trap/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/nikhilshank/low-risk-trap/actions/workflows/tests.yml)
+
 **[Open the live dashboard](https://low-risk-trap.streamlit.app)** (if it is asleep, click the wake-up button and give it a minute)
 
 **Ask an optimizer for the safest stock portfolio and it may hand you stocks that just crashed. This project shows why, fixes it, and measures what the fix is worth.**

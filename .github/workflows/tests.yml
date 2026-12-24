@@ -1,0 +1,24 @@
+name: Tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read   # the job only needs to read the code
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"   # same version as the live dashboard
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            app/requirements.txt
+      # The "data" extra (Yahoo downloads) is left out: no test needs prices.
+      # The app's requirements are included, or the dashboard page test would skip itself.
+      - run: pip install -e ".[test]" -r app/requirements.txt
+      - run: pytest -ra   # -ra names any skipped or failed test in the log
